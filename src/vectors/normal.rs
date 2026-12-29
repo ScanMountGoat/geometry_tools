@@ -1,11 +1,13 @@
 use glam::Vec3A;
 
+use crate::IntoVec3A;
+
 /// Calculates smooth per-vertex normals by by averaging over the vertices in each face.
 /// `indices` is assumed to contain triangle indices for `positions`, so `indices.len()` should be a multiple of 3.
 /// If either of `positions` or `indices` is empty, the result is empty.
 pub fn calculate_smooth_normals<P>(positions: &[P], indices: &[u32]) -> Vec<Vec3A>
 where
-    P: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
 {
     if positions.is_empty() || indices.is_empty() {
         return Vec::new();
@@ -20,14 +22,14 @@ where
 // This allows another language such as C# to manage its own memory.
 fn update_smooth_normals<P>(positions: &[P], normals: &mut [Vec3A], indices: &[u32])
 where
-    P: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
 {
     for face in indices.chunks(3) {
         if let [v0, v1, v2] = face {
             let normal = calculate_normal(
-                positions[*v0 as usize].into(),
-                positions[*v1 as usize].into(),
-                positions[*v2 as usize].into(),
+                positions[*v0 as usize].into_vec3a(),
+                positions[*v1 as usize].into_vec3a(),
+                positions[*v2 as usize].into_vec3a(),
             );
             normals[*v0 as usize] += normal;
             normals[*v1 as usize] += normal;

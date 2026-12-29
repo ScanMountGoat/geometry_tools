@@ -2,6 +2,8 @@
 
 use glam::{Vec3A, Vec4};
 
+use crate::IntoVec3A;
+
 /// Calculates a bounding sphere of the form `(center, radius)` that contains all the specified points.
 /// The returned result may be larger than the optimal solution.
 /// # Examples
@@ -32,7 +34,7 @@ assert_eq!(Vec4::ZERO, bounding_sphere);
  */
 pub fn calculate_bounding_sphere_from_points<P>(points: &[P]) -> Vec4
 where
-    P: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
 {
     if points.is_empty() {
         return Vec4::ZERO;
@@ -40,12 +42,17 @@ where
 
     // It's possible to optimize the center iteratively at the cost of performance.
     // Use the simple approach of averaging the points as the center.
-    let center: Vec3A = points.iter().copied().map(Into::into).sum::<Vec3A>() / points.len() as f32;
+    let center: Vec3A = points
+        .iter()
+        .copied()
+        .map(IntoVec3A::into_vec3a)
+        .sum::<Vec3A>()
+        / points.len() as f32;
 
     // Find the smallest radius that contains all points given a center.
     let mut radius_squared = 0f32;
     for length_squared in points.iter().map(|p| {
-        let p: Vec3A = (*p).into();
+        let p: Vec3A = (*p).into_vec3a();
         p.distance_squared(center)
     }) {
         if length_squared > radius_squared {
@@ -134,16 +141,16 @@ assert_eq!((Vec3A::ZERO, Vec3A::ZERO), aabb);
  */
 pub fn calculate_aabb_from_points<P>(points: &[P]) -> (Vec3A, Vec3A)
 where
-    P: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
 {
     match points.first().copied() {
         Some(p) => {
-            let mut min_xyz: Vec3A = p.into();
-            let mut max_xyz: Vec3A = p.into();
+            let mut min_xyz: Vec3A = p.into_vec3a();
+            let mut max_xyz: Vec3A = p.into_vec3a();
 
             for point in points {
-                min_xyz = min_xyz.min((*point).into());
-                max_xyz = max_xyz.max((*point).into());
+                min_xyz = min_xyz.min((*point).into_vec3a());
+                max_xyz = max_xyz.max((*point).into_vec3a());
             }
 
             (min_xyz, max_xyz)

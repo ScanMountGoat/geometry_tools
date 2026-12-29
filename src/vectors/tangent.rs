@@ -4,6 +4,7 @@ use thiserror::Error;
 use glam::{Vec2, Vec3A, Vec4};
 
 use crate::vectors::orthonormalize;
+use crate::IntoVec3A;
 
 /// The value returned when any component of the calculated tangent would be `NaN` or infinite.
 pub const DEFAULT_TANGENT: Vec3A = Vec3A::X;
@@ -62,8 +63,8 @@ pub fn calculate_tangents_bitangents<P, N, I>(
     indices: &[I],
 ) -> Result<(Vec<Vec3A>, Vec<Vec3A>), TangentBitangentError>
 where
-    P: Into<Vec3A> + Copy,
-    N: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
+    N: IntoVec3A + Copy,
     I: TryInto<usize> + Copy,
     <I as TryInto<usize>>::Error: std::fmt::Debug,
 {
@@ -92,9 +93,9 @@ where
             let v1 = (*v1).try_into().unwrap();
             let v2 = (*v2).try_into().unwrap();
             let (tangent, bitangent) = calculate_tangent_bitangent(
-                &positions[v0].into(),
-                &positions[v1].into(),
-                &positions[v2].into(),
+                &positions[v0].into_vec3a(),
+                &positions[v1].into_vec3a(),
+                &positions[v2].into_vec3a(),
                 &uvs[v0],
                 &uvs[v1],
                 &uvs[v2],
@@ -128,7 +129,7 @@ where
     for (bitangent, normal) in bitangents.iter_mut().zip(normals.iter()) {
         // Account for mirrored normal maps.
         // The default bitangent may be parallel to the normal vector.
-        let normal = (*normal).into();
+        let normal = (*normal).into_vec3a();
         if bitangent.cross(normal).length_squared() != 0.0 {
             *bitangent = orthonormalize(bitangent, &normal);
         }
@@ -176,8 +177,8 @@ pub fn calculate_tangents<P, N, I>(
     indices: &[I],
 ) -> Result<Vec<Vec4>, TangentBitangentError>
 where
-    P: Into<Vec3A> + Copy,
-    N: Into<Vec3A> + Copy,
+    P: IntoVec3A + Copy,
+    N: IntoVec3A + Copy,
     I: TryInto<usize> + Copy,
     <I as TryInto<usize>>::Error: std::fmt::Debug,
 {
@@ -190,7 +191,7 @@ where
         .zip(bitangents.iter())
         .zip(normals.iter())
         .map(|((t, b), n)| {
-            let w = calculate_tangent_w(*t, *b, (*n).into());
+            let w = calculate_tangent_w(*t, *b, (*n).into_vec3a());
             Vec4::new(t.x, t.y, t.z, w)
         })
         .collect();
